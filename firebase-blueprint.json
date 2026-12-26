@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated NEXUS FRONT player profile, settings, and HUD customization (no PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "callsign": { "type": "string", "description": "Tactical display callsign (2-24 chars)" },
+        "selectedOperatorId": { "type": "string", "description": "Google Drive file ID of selected operator" },
+        "selectedWeaponId": { "type": "string", "description": "Google Drive file ID of primary weapon" },
+        "graphicsProfile": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "ULTRA"] },
+        "sensitivity": { "type": "number", "description": "Touch look sensitivity (0.2-5.0)" },
+        "audioVolume": { "type": "number", "description": "Master audio volume (0.0-1.0)" },
+        "hudLayout": { "type": "object", "description": "Native map of customized touch HUD control scales and normalized offsets" },
+        "level": { "type": "integer" },
+        "xp": { "type": "integer" },
+        "matchesPlayed": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "eliminations": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "callsign", "graphicsProfile", "sensitivity", "audioVolume", "level", "xp", "matchesPlayed", "wins", "eliminations", "createdAt", "updatedAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Player inventory item traceable to a Google Drive asset ID.",
+      "type": "object",
+      "properties": {
+        "assetDriveId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "equipped": { "type": "boolean" },
+        "rarity": { "type": "string", "enum": ["COMMON", "RARE", "EPIC", "LEGENDARY"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["assetDriveId", "name", "category", "quantity", "equipped", "rarity", "createdAt", "updatedAt"]
+    },
+    "MatchHistoryEntry": {
+      "title": "MatchHistoryEntry",
+      "description": "Recorded Battle Royale match result with anti-cheat validation flag.",
+      "type": "object",
+      "properties": {
+        "mode": { "type": "string", "enum": ["SOLO", "DUO", "SQUAD"] },
+        "placement": { "type": "integer" },
+        "eliminations": { "type": "integer" },
+        "damageDealt": { "type": "integer" },
+        "survivalSeconds": { "type": "integer" },
+        "mapFileName": { "type": "string" },
+        "validated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mode", "placement", "eliminations", "damageDealt", "survivalSeconds", "mapFileName", "validated", "createdAt"]
+    },
+    "FriendEntry": {
+      "title": "FriendEntry",
+      "description": "Player friend roster entry.",
+      "type": "object",
+      "properties": {
+        "friendCallsign": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "BLOCKED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["friendCallsign", "status", "createdAt", "updatedAt"]
+    },
+    "MatchLobby": {
+      "title": "MatchLobby",
+      "description": "Synchronized squad/matchmaking lobby referencing the original Drive map.",
+      "type": "object",
+      "properties": {
+        "hostUserId": { "type": "string" },
+        "code": { "type": "string" },
+        "mode": { "type": "string", "enum": ["SOLO", "DUO", "SQUAD"] },
+        "status": { "type": "string", "enum": ["WAITING", "COUNTDOWN", "AIRDROP", "ACTIVE", "FINISHED"] },
+        "mapDriveFileId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "maxPlayers": { "type": "integer" },
+        "zoneStage": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostUserId", "code", "mode", "status", "mapDriveFileId", "memberUids", "maxPlayers", "zoneStage", "createdAt", "updatedAt"]
+    },
+    "LobbyMessage": {
+      "title": "LobbyMessage",
+      "description": "Squad chat message with denormalized memberUids for rule checks.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "senderCallsign": { "type": "string" },
+        "text": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderCallsign", "text", "memberUids", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII competitive ranking row owned by userId.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "callsign": { "type": "string" },
+        "wins": { "type": "integer" },
+        "eliminations": { "type": "integer" },
+        "matchesPlayed": { "type": "integer" },
+        "score": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "callsign", "wins", "eliminations", "matchesPlayed", "score", "updatedAt"]
+    },
+    "AntiCheatReport": {
+      "title": "AntiCheatReport",
+      "description": "Player or client-telemetry anti-cheat report.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "category": { "type": "string", "enum": ["AIMBOT", "SPEEDHACK", "WALLHACK", "EXPLOIT", "HARASSMENT", "OTHER"] },
+        "targetId": { "type": "string" },
+        "reason": { "type": "string" },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "category", "targetId", "reason", "severity", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user tactical profile, graphics profile, stats, and HUD layout"
+    },
+    "/users/{userId}/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Per-user inventory items linked to Google Drive asset IDs"
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchHistoryEntry" },
+      "description": "Per-user Battle Royale match history"
+    },
+    "/users/{userId}/friends/{friendId}": {
+      "schema": { "$ref": "#/entities/FriendEntry" },
+      "description": "Per-user friends list"
+    },
+    "/lobbies/{lobbyId}": {
+      "schema": { "$ref": "#/entities/MatchLobby" },
+      "description": "Active multiplayer lobbies and matchmaking rooms"
+    },
+    "/lobbies/{lobbyId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/LobbyMessage" },
+      "description": "Squad chat messages inside a lobby"
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public competitive leaderboard without PII"
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/AntiCheatReport" },
+      "description": "Anti-cheat and player conduct reports"
+    }
+  }
+}

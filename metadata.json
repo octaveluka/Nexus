@@ -1,0 +1,6 @@
+{
+  "name": "NEXUS FRONT",
+  "description": "FPS Battle Royale mobile Android natif (Kotlin, OpenGL ES 3.0) avec analyse Google Drive OAuth des assets originaux et backend Firebase Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

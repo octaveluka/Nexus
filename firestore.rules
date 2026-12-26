@@ -1,0 +1,295 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidHudLayout(layout) {
+      return layout is map && layout.size() <= 24 &&
+        (!('globalScale' in layout) || (layout.globalScale is number && layout.globalScale >= 0.7 && layout.globalScale <= 1.5)) &&
+        (!('globalOpacity' in layout) || (layout.globalOpacity is number && layout.globalOpacity >= 0.3 && layout.globalOpacity <= 1.0)) &&
+        (!('fireX' in layout) || (layout.fireX is number && layout.fireX >= 0.0 && layout.fireX <= 1.0)) &&
+        (!('fireY' in layout) || (layout.fireY is number && layout.fireY >= 0.0 && layout.fireY <= 1.0)) &&
+        (!('adsX' in layout) || (layout.adsX is number && layout.adsX >= 0.0 && layout.adsX <= 1.0)) &&
+        (!('adsY' in layout) || (layout.adsY is number && layout.adsY >= 0.0 && layout.adsY <= 1.0)) &&
+        (!('jumpX' in layout) || (layout.jumpX is number && layout.jumpX >= 0.0 && layout.jumpX <= 1.0)) &&
+        (!('jumpY' in layout) || (layout.jumpY is number && layout.jumpY >= 0.0 && layout.jumpY <= 1.0)) &&
+        (!('crouchX' in layout) || (layout.crouchX is number && layout.crouchX >= 0.0 && layout.crouchX <= 1.0)) &&
+        (!('crouchY' in layout) || (layout.crouchY is number && layout.crouchY >= 0.0 && layout.crouchY <= 1.0)) &&
+        (!('slideX' in layout) || (layout.slideX is number && layout.slideX >= 0.0 && layout.slideX <= 1.0)) &&
+        (!('slideY' in layout) || (layout.slideY is number && layout.slideY >= 0.0 && layout.slideY <= 1.0)) &&
+        (!('reloadX' in layout) || (layout.reloadX is number && layout.reloadX >= 0.0 && layout.reloadX <= 1.0)) &&
+        (!('reloadY' in layout) || (layout.reloadY is number && layout.reloadY >= 0.0 && layout.reloadY <= 1.0)) &&
+        (!('swapX' in layout) || (layout.swapX is number && layout.swapX >= 0.0 && layout.swapX <= 1.0)) &&
+        (!('swapY' in layout) || (layout.swapY is number && layout.swapY >= 0.0 && layout.swapY <= 1.0)) &&
+        (!('joystickX' in layout) || (layout.joystickX is number && layout.joystickX >= 0.0 && layout.joystickX <= 1.0)) &&
+        (!('joystickY' in layout) || (layout.joystickY is number && layout.joystickY >= 0.0 && layout.joystickY <= 1.0));
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        data.callsign is string && data.callsign.size() >= 2 && data.callsign.size() <= 24 &&
+        (!('selectedOperatorId' in data) || (data.selectedOperatorId is string && data.selectedOperatorId.size() <= 128)) &&
+        (!('selectedWeaponId' in data) || (data.selectedWeaponId is string && data.selectedWeaponId.size() <= 128)) &&
+        data.graphicsProfile in ['LOW', 'MEDIUM', 'HIGH', 'ULTRA'] &&
+        data.sensitivity is number && data.sensitivity >= 0.2 && data.sensitivity <= 5.0 &&
+        data.audioVolume is number && data.audioVolume >= 0.0 && data.audioVolume <= 1.0 &&
+        (!('hudLayout' in data) || isValidHudLayout(data.hudLayout)) &&
+        data.level is int && data.level >= 1 && data.level <= 500 &&
+        data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+        data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 100000 &&
+        data.wins is int && data.wins >= 0 && data.wins <= 100000 &&
+        data.eliminations is int && data.eliminations >= 0 && data.eliminations <= 1000000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInventoryItem(data) {
+      return data.assetDriveId is string && data.assetDriveId.size() >= 1 && data.assetDriveId.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        data.quantity is int && data.quantity >= 0 && data.quantity <= 999 &&
+        data.equipped is bool &&
+        data.rarity in ['COMMON', 'RARE', 'EPIC', 'LEGENDARY'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMatchHistory(data) {
+      return data.mode in ['SOLO', 'DUO', 'SQUAD'] &&
+        data.placement is int && data.placement >= 1 && data.placement <= 100 &&
+        data.eliminations is int && data.eliminations >= 0 && data.eliminations <= 99 &&
+        data.damageDealt is int && data.damageDealt >= 0 && data.damageDealt <= 25000 &&
+        data.survivalSeconds is int && data.survivalSeconds >= 0 && data.survivalSeconds <= 7200 &&
+        data.mapFileName is string && data.mapFileName.size() >= 1 && data.mapFileName.size() <= 160 &&
+        data.validated is bool &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidFriendEntry(data) {
+      return data.friendCallsign is string && data.friendCallsign.size() >= 2 && data.friendCallsign.size() <= 24 &&
+        data.status in ['PENDING', 'ACCEPTED', 'BLOCKED'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLobby(data) {
+      return data.hostUserId is string && data.hostUserId.size() >= 1 && data.hostUserId.size() <= 128 &&
+        data.code is string && data.code.size() >= 4 && data.code.size() <= 12 &&
+        data.mode in ['SOLO', 'DUO', 'SQUAD'] &&
+        data.status in ['WAITING', 'COUNTDOWN', 'AIRDROP', 'ACTIVE', 'FINISHED'] &&
+        data.mapDriveFileId is string && data.mapDriveFileId.size() <= 128 &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 4 &&
+        data.memberUids[0] is string &&
+        data.maxPlayers is int && data.maxPlayers >= 1 && data.maxPlayers <= 100 &&
+        data.zoneStage is int && data.zoneStage >= 0 && data.zoneStage <= 10 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLobbyMessage(data) {
+      return data.senderId is string && data.senderId == request.auth.uid &&
+        data.senderCallsign is string && data.senderCallsign.size() >= 2 && data.senderCallsign.size() <= 24 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 400 &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 4 &&
+        data.memberUids[0] is string &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.callsign is string && data.callsign.size() >= 2 && data.callsign.size() <= 24 &&
+        data.wins is int && data.wins >= 0 && data.wins <= 100000 &&
+        data.eliminations is int && data.eliminations >= 0 && data.eliminations <= 1000000 &&
+        data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 100000 &&
+        data.score is int && data.score >= 0 && data.score <= 10000000 &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAntiCheatReport(data) {
+      return data.reporterId is string && data.reporterId == request.auth.uid &&
+        data.category in ['AIMBOT', 'SPEEDHACK', 'WALLHACK', 'EXPLOIT', 'HARASSMENT', 'OTHER'] &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 500 &&
+        data.severity in ['LOW', 'MEDIUM', 'HIGH'] &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    // --- /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'callsign', 'graphicsProfile', 'sensitivity', 'audioVolume', 'level', 'xp', 'matchesPlayed', 'wins', 'eliminations', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'callsign', 'selectedOperatorId', 'selectedWeaponId', 'graphicsProfile', 'sensitivity', 'audioVolume', 'hudLayout', 'level', 'xp', 'matchesPlayed', 'wins', 'eliminations', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       isOwner(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'callsign', 'selectedOperatorId', 'selectedWeaponId',
+                         'graphicsProfile', 'sensitivity', 'audioVolume',
+                         'hudLayout', 'level', 'xp', 'matchesPlayed',
+                         'wins', 'eliminations', 'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /inventory/{itemId} {
+        allow get: if isValidId(itemId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(itemId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['assetDriveId', 'name', 'category', 'quantity', 'equipped', 'rarity', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['assetDriveId', 'name', 'category', 'quantity', 'equipped', 'rarity', 'createdAt', 'updatedAt']) &&
+                         isValidInventoryItem(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(itemId) &&
+                         isValidInventoryItem(incoming()) &&
+                         isOwner(userId) &&
+                         incoming().assetDriveId == existing().assetDriveId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'quantity', 'equipped', 'rarity', 'updatedAt']);
+        allow delete: if isValidId(itemId) && isOwner(userId);
+      }
+
+      match /matches/{matchId} {
+        allow get: if isValidId(matchId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(matchId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['mode', 'placement', 'eliminations', 'damageDealt', 'survivalSeconds', 'mapFileName', 'validated', 'createdAt']) &&
+                         incoming().keys().hasOnly(['mode', 'placement', 'eliminations', 'damageDealt', 'survivalSeconds', 'mapFileName', 'validated', 'createdAt']) &&
+                         isValidMatchHistory(incoming());
+        allow update, delete: if false;
+      }
+
+      match /friends/{friendId} {
+        allow get: if isValidId(friendId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(friendId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['friendCallsign', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['friendCallsign', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidFriendEntry(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(friendId) &&
+                         isValidFriendEntry(incoming()) &&
+                         isOwner(userId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['friendCallsign', 'status', 'updatedAt']);
+        allow delete: if isValidId(friendId) && isOwner(userId);
+      }
+    }
+
+    // --- /lobbies/{lobbyId} ---
+    match /lobbies/{lobbyId} {
+      allow get: if isSignedIn() && isValidId(lobbyId) &&
+                    (request.auth.uid in existing().memberUids || existing().status == 'WAITING');
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(lobbyId) &&
+                       incoming().keys().hasAll(['hostUserId', 'code', 'mode', 'status', 'mapDriveFileId', 'memberUids', 'maxPlayers', 'zoneStage', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['hostUserId', 'code', 'mode', 'status', 'mapDriveFileId', 'memberUids', 'maxPlayers', 'zoneStage', 'createdAt', 'updatedAt']) &&
+                       incoming().hostUserId == request.auth.uid &&
+                       incoming().status == 'WAITING' &&
+                       request.auth.uid in incoming().memberUids &&
+                       isValidLobby(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(lobbyId) &&
+                       isValidLobby(incoming()) &&
+                       existing().status != 'FINISHED' &&
+                       incoming().hostUserId == existing().hostUserId &&
+                       incoming().code == existing().code &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Host action: advance status, zone, map, or members
+                         (existing().hostUserId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'zoneStage', 'mapDriveFileId', 'memberUids', 'updatedAt'])) ||
+                         // Join/leave action by authenticated player while waiting
+                         (existing().status == 'WAITING' &&
+                           request.auth.uid in incoming().memberUids &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(lobbyId) && existing().hostUserId == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(messageId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+        allow create: if isSignedIn() &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['senderId', 'senderCallsign', 'text', 'memberUids', 'createdAt']) &&
+                         incoming().keys().hasOnly(['senderId', 'senderCallsign', 'text', 'memberUids', 'createdAt']) &&
+                         request.auth.uid in incoming().memberUids &&
+                         isValidLobbyMessage(incoming());
+        allow update, delete: if false;
+      }
+    }
+
+    // --- /leaderboard/{userId} ---
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.score >= 0;
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'callsign', 'wins', 'eliminations', 'matchesPlayed', 'score', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'callsign', 'wins', 'eliminations', 'matchesPlayed', 'score', 'updatedAt']) &&
+                       isValidLeaderboardEntry(incoming(), userId);
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidLeaderboardEntry(incoming(), userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['callsign', 'wins', 'eliminations', 'matchesPlayed', 'score', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // --- /reports/{reportId} ---
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().reporterId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.reporterId == request.auth.uid;
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().keys().hasAll(['reporterId', 'category', 'targetId', 'reason', 'severity', 'createdAt']) &&
+                       incoming().keys().hasOnly(['reporterId', 'category', 'targetId', 'reason', 'severity', 'createdAt']) &&
+                       isValidAntiCheatReport(incoming());
+      allow update, delete: if false;
+    }
+  }
+}
